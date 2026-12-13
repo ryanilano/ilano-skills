@@ -1,6 +1,6 @@
 # Explainer Prompt Template
 
-Use this template to build the prompt for the explainer subagent. Fill in the placeholders.
+Use this template to build the prompt for the explainer thread. Fill in the placeholders.
 
 ---
 

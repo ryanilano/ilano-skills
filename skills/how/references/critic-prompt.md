@@ -1,6 +1,6 @@
 # Critic Prompt Template
 
-Use this template to build the prompt for each critic subagent. Fill in the placeholders.
+Use this template to build the prompt for each critic thread. Fill in the placeholders.
 
 ---
 

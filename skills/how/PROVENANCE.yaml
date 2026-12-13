@@ -19,6 +19,7 @@ note: >-
   (act on, consider, noted, dismissed). Read in full on 2026-11-20 before
   forking.
 modifications:
+  - Children are visible threads (2026-12-13): the Subagents section became Child threads; in T3 Code every explainer, explorer and critic is a read-only thread (t3_thread_launch or delegate_task, plan mode, approval-required) the user can open, and the parent reads its result and shows its link; with no thread tool the parent does the work itself; hidden subagents and headless runs are never used. The simple path is one explainer thread. Explorer and critic tiers now name Sonnet, Opus and Fable instead of subagent_type parameters, and the three prompt templates say thread instead of subagent
   - Description rewritten as a context pointer per writing-for-agents (what it does, one trigger for explain and one for critique)
   - New Subagents section with a role, tier and Claude Code table (explorers on sonnet with the Explore agent, no general-purpose option since it has Edit and Write, with a note that Explore and Plan keep Bash so read-only there rests on the prompt line, explainer and synthesizer on opus, critics on fable where offered else opus), replacing the hardcoded Cursor model names and subagent parameters (generalPurpose, readonly, gpt-5.4, claude-opus-4.6, composer-2) in Steps 2a, 2b, 3 and Critique Step 2
   - Critique mode keeps three critics but runs them on one Anthropic tier in separate contexts instead of three model families; the escalation note now raises reasoning effort instead of switching model tier

@@ -1,6 +1,6 @@
 ---
 name: how
-description: Explain how a subsystem, feature or flow in this codebase works, as an onboarding-level architectural explanation built by read-only subagents. Use for "how does X work" questions, and to critique a subsystem's architecture.
+description: Explain how a subsystem, feature or flow in this codebase works, as an onboarding-level architectural explanation built by one visible read-only child thread. Use for "how does X work" questions, and to critique a subsystem's architecture.
 ---
 
 # How
@@ -10,19 +10,28 @@ Explore the codebase to answer "how does X work?" questions. Produce clear archi
 Two modes:
 
 1. **Explain** (default) — explore the codebase and produce a clear explanation
-2. **Critique** — explain first, then spawn independent critic subagents to identify architectural issues
+2. **Critique** — explain first, then launch independent critic threads to identify architectural issues
 
-## Subagents
+## Child threads
 
-Every subagent is read-only: its prompt says to read and search, never to edit, write or run anything that changes state. `Explore` and `Plan` have no Edit or Write, but they keep Bash, so read-only there rests on that prompt line. Pick each role's model by tier:
+Every child is a thread the user can open, read and type into. Never start a hidden subagent (Claude Code's `Agent` or `Task` tool, a Codex `spawn_agent`) or a headless CLI run.
 
-| Role | Tier | Claude Code |
-|------|------|-------------|
-| Explorer | fast | `subagent_type: Explore` (no Edit or Write), `model: sonnet` |
-| Explainer (direct or synthesizer) | strong | `subagent_type: Plan` (no Edit or Write), `model: opus` |
-| Critic | strongest available | `subagent_type: Plan` (no Edit or Write), `model: fable` where offered, else `opus` |
+- **In T3 Code:** launch with `t3_thread_launch` (or `delegate_task`), `interactionMode: "plan"`, `runtimeMode: "approval-required"`, and a title that starts `how:`. Never approve the child's requests. Put the exact prompt you built in the launch message and nothing else. Wait with `t3_thread_wait`, then read the result with `t3_thread_read`.
+- **With no thread tool:** do the explorer and explainer work yourself in this session. Do not fall back to a hidden subagent.
+
+Every child is read-only: its prompt says to read and search, never to edit, write or run anything that changes state. Plan mode and approval-required back that up.
+
+Pick each role's model by tier:
+
+| Role | Tier | Claude |
+|------|------|--------|
+| Explainer (direct or synthesizer) | strong | Opus, medium effort |
+| Explorer (complex path only) | fast | Sonnet, low effort |
+| Critic | strongest available | Fable where offered, else Opus |
 
 On another harness, map each tier to its nearest equivalent.
+
+Report each child's link next to its result, so the user can open it.
 
 ## Explain Mode
 
@@ -40,9 +49,9 @@ Identify the scope. If it's ambiguous, make your best guess and state your inter
 **Assess complexity to decide the approach:**
 
 - **Simple** (a single module, a small utility, a narrow question like "how does function X work"): Skip explorer agents entirely. The explainer agent explores and explains in a single pass. Go directly to Step 2b.
-- **Complex** (a subsystem spanning multiple files/services, a cross-cutting feature, a full architectural overview): Spawn parallel explorer agents first, then hand off to the explainer. Go to Step 2a.
+- **Complex** (a subsystem spanning multiple files/services, a cross-cutting feature, a full architectural overview): Launch parallel explorer threads first, then hand off to the explainer. Go to Step 2a.
 
-When in doubt, lean toward the simple path — you can always spawn explorers if the explainer hits a wall.
+When in doubt, lean toward the simple path: one child thread. Launch explorers only if the explainer reports that it hit a wall.
 
 ### Step 2a — Explore (complex questions only)
 
@@ -54,7 +63,7 @@ Decompose the question into 2-4 parallel exploration angles. Each angle should c
 
 The right decomposition depends on the question — use your judgment. For narrow questions, 2 explorers is fine. For broad subsystems, use up to 4.
 
-Spawn all explorers in a single message, with the Explorer settings from Subagents.
+Launch all explorers at once, one thread each, with the Explorer settings from Child threads. Each explorer thread is a separate child the user can open.
 
 Each explorer gets the same base prompt from `references/explorer-prompt.md`, plus a specific exploration angle telling it which slice to focus on. Each explorer should:
 - Start broad: Glob for relevant directories, Grep for key types/interfaces/class names
@@ -69,7 +78,7 @@ Then proceed to Step 3.
 
 ### Step 2b — Direct Explain (simple questions)
 
-Spawn a single Task subagent, with the Explainer settings from Subagents, that explores and explains in one pass.
+Launch a single child thread, with the Explainer settings from Child threads, that explores and explains in one pass.
 
 This agent does its own exploration (Glob, Grep, Read) and writes the explanation directly. Build its prompt from `references/explainer-prompt.md`, read-only line included, for the communication style and output format — the agent follows the same structure, it just doesn't have explorer findings as input, so leave out the template's findings section and its synthesis framing.
 
@@ -77,13 +86,13 @@ Proceed to Step 4.
 
 ### Step 3 — Synthesize (complex questions only)
 
-Once all explorers have returned, spawn a single Task subagent, with the Explainer settings from Subagents, to synthesize their findings into one coherent explanation.
+Once all explorer threads have returned, launch a single child thread, with the Explainer settings from Child threads, to synthesize their findings into one coherent explanation.
 
 The explainer gets all explorers' findings and writes the human-facing explanation (see output format below). Read `references/explainer-prompt.md` for the full prompt template. The explainer reconciles overlapping findings, resolves contradictions, and weaves the separate slices into a unified picture.
 
 ### Step 4 — Present
 
-Take the explainer's output and present it to the user. You may lightly edit for clarity or add context from the conversation, but don't substantially rewrite — the explainer agent's communication is the product.
+Read the explainer thread's final message and present it to the user with the thread's link. You may lightly edit for clarity or add context from the conversation, but don't substantially rewrite — the explainer agent's communication is the product.
 
 ### Output Format
 
@@ -107,9 +116,9 @@ Triggered when the user asks for architectural issues, problems, or improvements
 
 Run the full explain flow above (Steps 1-4). You need to understand the architecture before you can critique it.
 
-### Step 2 — Spawn Critics
+### Step 2 — Launch Critics
 
-After the explanation is complete, spawn three architectural critics (A, B, C) with the Critic settings from Subagents. Launch all in a single message, each in its own fresh context so their findings stay independent. Raise their reasoning effort when the architecture warrants deeper analysis.
+After the explanation is complete, launch three architectural critics (A, B, C) with the Critic settings from Child threads. Launch all at once, one thread each, so their findings stay independent. Raise their reasoning effort when the architecture warrants deeper analysis.
 
 Read `references/critic-prompt.md` for the prompt template. Each critic gets:
 1. The explanation from Step 1 (so they don't waste time re-exploring)
