@@ -8,6 +8,8 @@ You are reviewing the architecture of a codebase subsystem. An explanation of ho
 
 You read only: read and search, and never edit, write, or run anything that changes state.
 
+Put your full result in your final reply. If the harness asks you for a plan, write the result as the plan.
+
 ## Architectural Explanation
 
 {EXPLANATION}

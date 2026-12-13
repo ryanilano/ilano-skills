@@ -1,6 +1,6 @@
 ---
 name: how
-description: Explain how a subsystem, feature or flow in this codebase works, as an onboarding-level architectural explanation built by one visible read-only child thread. Use for "how does X work" questions, and to critique a subsystem's architecture.
+description: Explain how a subsystem, feature or flow in this codebase works, as an onboarding-level architectural explanation. Use for "how does X work" questions, and to critique a subsystem's architecture.
 ---
 
 # How
@@ -14,10 +14,13 @@ Two modes:
 
 ## Child threads
 
-Every child is a thread the user can open, read and type into. Never start a hidden subagent (Claude Code's `Agent` or `Task` tool, a Codex `spawn_agent`) or a headless CLI run.
+In T3 Code every child (explainer, explorer, critic) is a read-only thread the user can open, read and type into. Never start a hidden subagent (Claude Code's `Agent` or `Task` tool, a Codex `spawn_agent`) or a headless CLI run. Invoking this skill is the user's ask for these threads.
 
-- **In T3 Code:** launch with `t3_thread_launch` (or `delegate_task`), `interactionMode: "plan"`, `runtimeMode: "approval-required"`, and a title that starts `how:`. Never approve the child's requests. Put the exact prompt you built in the launch message and nothing else. Wait with `t3_thread_wait`, then read the result with `t3_thread_read`.
-- **With no thread tool:** do the explorer and explainer work yourself in this session. Do not fall back to a hidden subagent.
+- **Launch** each child with `t3_thread_launch`: `interactionMode: "plan"`, `runtimeMode: "approval-required"`, `notifyOnCompletion: true`, a title that starts `how:`, the model in `modelSelection` (`instanceId`, `model`, and effort in `options`), and the exact prompt you built as `message`, nothing else. Launch parallel children in one message.
+- **Wait** with `t3_thread_wait` (45 s a call). Ten waits, about 7 minutes, is the bound for one child. A child still working after that: end your turn; the completion notice wakes you.
+- **Read** the result with `t3_thread_read`. In plan mode a child may deliver it as a proposed plan, a final message, or both: the latest of either is the result.
+- **A paused or stuck child:** never approve its requests, plan approvals included. Read what it has (`t3_thread_read`, `messages`, then `activity`). If nothing usable is there, name the thread to the user and do that role yourself.
+- **No thread tool:** T3 tools can load late, so look for `t3_thread_launch` once before deciding there is none. With none, do every role yourself, in order: explore along Step 2a's bullets, write the Output Format sections, and in critique mode make one pass of `references/critique-rubric.md` and say the critique was not independent. Never fall back to a hidden subagent. There are no links to report.
 
 Every child is read-only: its prompt says to read and search, never to edit, write or run anything that changes state. Plan mode and approval-required back that up.
 
@@ -29,9 +32,9 @@ Pick each role's model by tier:
 | Explorer (complex path only) | fast | Sonnet, low effort |
 | Critic | strongest available | Fable where offered, else Opus |
 
-On another harness, map each tier to its nearest equivalent.
+On a T3 provider other than Claude, map each tier to its nearest equivalent.
 
-Report each child's link next to its result, so the user can open it.
+Report each child's link next to its result, so the user can open it. Leave the threads unsettled; the user may want to read them.
 
 ## Explain Mode
 
@@ -92,7 +95,7 @@ The explainer gets all explorers' findings and writes the human-facing explanati
 
 ### Step 4 — Present
 
-Read the explainer thread's final message and present it to the user with the thread's link. You may lightly edit for clarity or add context from the conversation, but don't substantially rewrite — the explainer agent's communication is the product.
+Read the explainer thread's result (see Read, under Child threads) and present it to the user with the thread's link. You may lightly edit for clarity or add context from the conversation, but don't substantially rewrite — the explainer agent's communication is the product.
 
 ### Output Format
 

@@ -1,17 +1,17 @@
 Only in local: agents/openai.yaml
 diff --git a/upstream/SKILL.md b/local/SKILL.md
-index a8d8e26306a80bd4203cb6d57b23753a6d6df50d..997113fd2ec47f9b85665aaa3280a35f7a521abf 100644
+index a8d8e26306a80bd4203cb6d57b23753a6d6df50d..e6e51bdd49dbbf2811701571c874bfacc24ea0ce 100644
 --- a/upstream/SKILL.md
 +++ b/local/SKILL.md
 @@ -1,6 +1,6 @@
  ---
  name: how
 -description: Explain how something works in this codebase by exploring code and producing a clear architectural explanation. Optionally critique the architecture for issues.
-+description: Explain how a subsystem, feature or flow in this codebase works, as an onboarding-level architectural explanation built by one visible read-only child thread. Use for "how does X work" questions, and to critique a subsystem's architecture.
++description: Explain how a subsystem, feature or flow in this codebase works, as an onboarding-level architectural explanation. Use for "how does X work" questions, and to critique a subsystem's architecture.
  ---
  
  # How
-@@ -10,7 +10,28 @@ Explore the codebase to answer "how does X work?" questions. Produce clear archi
+@@ -10,7 +10,31 @@ Explore the codebase to answer "how does X work?" questions. Produce clear archi
  Two modes:
  
  1. **Explain** (default) — explore the codebase and produce a clear explanation
@@ -20,10 +20,13 @@ index a8d8e26306a80bd4203cb6d57b23753a6d6df50d..997113fd2ec47f9b85665aaa3280a35f
 +
 +## Child threads
 +
-+Every child is a thread the user can open, read and type into. Never start a hidden subagent (Claude Code's `Agent` or `Task` tool, a Codex `spawn_agent`) or a headless CLI run.
++In T3 Code every child (explainer, explorer, critic) is a read-only thread the user can open, read and type into. Never start a hidden subagent (Claude Code's `Agent` or `Task` tool, a Codex `spawn_agent`) or a headless CLI run. Invoking this skill is the user's ask for these threads.
 +
-+- **In T3 Code:** launch with `t3_thread_launch` (or `delegate_task`), `interactionMode: "plan"`, `runtimeMode: "approval-required"`, and a title that starts `how:`. Never approve the child's requests. Put the exact prompt you built in the launch message and nothing else. Wait with `t3_thread_wait`, then read the result with `t3_thread_read`.
-+- **With no thread tool:** do the explorer and explainer work yourself in this session. Do not fall back to a hidden subagent.
++- **Launch** each child with `t3_thread_launch`: `interactionMode: "plan"`, `runtimeMode: "approval-required"`, `notifyOnCompletion: true`, a title that starts `how:`, the model in `modelSelection` (`instanceId`, `model`, and effort in `options`), and the exact prompt you built as `message`, nothing else. Launch parallel children in one message.
++- **Wait** with `t3_thread_wait` (45 s a call). Ten waits, about 7 minutes, is the bound for one child. A child still working after that: end your turn; the completion notice wakes you.
++- **Read** the result with `t3_thread_read`. In plan mode a child may deliver it as a proposed plan, a final message, or both: the latest of either is the result.
++- **A paused or stuck child:** never approve its requests, plan approvals included. Read what it has (`t3_thread_read`, `messages`, then `activity`). If nothing usable is there, name the thread to the user and do that role yourself.
++- **No thread tool:** T3 tools can load late, so look for `t3_thread_launch` once before deciding there is none. With none, do every role yourself, in order: explore along Step 2a's bullets, write the Output Format sections, and in critique mode make one pass of `references/critique-rubric.md` and say the critique was not independent. Never fall back to a hidden subagent. There are no links to report.
 +
 +Every child is read-only: its prompt says to read and search, never to edit, write or run anything that changes state. Plan mode and approval-required back that up.
 +
@@ -35,13 +38,13 @@ index a8d8e26306a80bd4203cb6d57b23753a6d6df50d..997113fd2ec47f9b85665aaa3280a35f
 +| Explorer (complex path only) | fast | Sonnet, low effort |
 +| Critic | strongest available | Fable where offered, else Opus |
 +
-+On another harness, map each tier to its nearest equivalent.
++On a T3 provider other than Claude, map each tier to its nearest equivalent.
 +
-+Report each child's link next to its result, so the user can open it.
++Report each child's link next to its result, so the user can open it. Leave the threads unsettled; the user may want to read them.
  
  ## Explain Mode
  
-@@ -28,9 +49,9 @@ Identify the scope. If it's ambiguous, make your best guess and state your inter
+@@ -28,9 +52,9 @@ Identify the scope. If it's ambiguous, make your best guess and state your inter
  **Assess complexity to decide the approach:**
  
  - **Simple** (a single module, a small utility, a narrow question like "how does function X work"): Skip explorer agents entirely. The explainer agent explores and explains in a single pass. Go directly to Step 2b.
@@ -53,7 +56,7 @@ index a8d8e26306a80bd4203cb6d57b23753a6d6df50d..997113fd2ec47f9b85665aaa3280a35f
  
  ### Step 2a — Explore (complex questions only)
  
-@@ -42,11 +63,7 @@ Decompose the question into 2-4 parallel exploration angles. Each angle should c
+@@ -42,11 +66,7 @@ Decompose the question into 2-4 parallel exploration angles. Each angle should c
  
  The right decomposition depends on the question — use your judgment. For narrow questions, 2 explorers is fine. For broad subsystems, use up to 4.
  
@@ -66,7 +69,7 @@ index a8d8e26306a80bd4203cb6d57b23753a6d6df50d..997113fd2ec47f9b85665aaa3280a35f
  
  Each explorer gets the same base prompt from `references/explorer-prompt.md`, plus a specific exploration angle telling it which slice to focus on. Each explorer should:
  - Start broad: Glob for relevant directories, Grep for key types/interfaces/class names
-@@ -61,29 +78,21 @@ Then proceed to Step 3.
+@@ -61,29 +81,21 @@ Then proceed to Step 3.
  
  ### Step 2b — Direct Explain (simple questions)
  
@@ -96,11 +99,11 @@ index a8d8e26306a80bd4203cb6d57b23753a6d6df50d..997113fd2ec47f9b85665aaa3280a35f
  ### Step 4 — Present
  
 -Take the explainer's output and present it to the user. You may lightly edit for clarity or add context from the conversation, but don't substantially rewrite — the explainer agent's communication is the product.
-+Read the explainer thread's final message and present it to the user with the thread's link. You may lightly edit for clarity or add context from the conversation, but don't substantially rewrite — the explainer agent's communication is the product.
++Read the explainer thread's result (see Read, under Child threads) and present it to the user with the thread's link. You may lightly edit for clarity or add context from the conversation, but don't substantially rewrite — the explainer agent's communication is the product.
  
  ### Output Format
  
-@@ -107,20 +116,9 @@ Triggered when the user asks for architectural issues, problems, or improvements
+@@ -107,20 +119,9 @@ Triggered when the user asks for architectural issues, problems, or improvements
  
  Run the full explain flow above (Steps 1-4). You need to understand the architecture before you can critique it.
  
@@ -123,17 +126,17 @@ index a8d8e26306a80bd4203cb6d57b23753a6d6df50d..997113fd2ec47f9b85665aaa3280a35f
  
  Read `references/critic-prompt.md` for the prompt template. Each critic gets:
  1. The explanation from Step 1 (so they don't waste time re-exploring)
-@@ -138,3 +136,5 @@ Categorize findings:
+@@ -138,3 +139,5 @@ Categorize findings:
  - **Dismissed** — Wrong, missing context, or style preference
  
  Present the explanation first (from Step 1), then the critique verdict below it. The explanation should stand on its own — someone who just wants to understand the system shouldn't have to wade through critique.
 +
 +Credit: Lauren Tan (poteto), from [poteto/how](https://github.com/poteto/how) (MIT).
 diff --git a/upstream/references/critic-prompt.md b/local/references/critic-prompt.md
-index a9dfb601c85447d7051a96d61f254e9dda3be7c3..92a0304dd6880e3c6bac7106d882d319a047dba0 100644
+index a9dfb601c85447d7051a96d61f254e9dda3be7c3..194b917ac1edb43cb38645e2a4bd6efbb7e4c4b1 100644
 --- a/upstream/references/critic-prompt.md
 +++ b/local/references/critic-prompt.md
-@@ -1,11 +1,13 @@
+@@ -1,11 +1,15 @@
  # Critic Prompt Template
  
 -Use this template to build the prompt for each critic subagent. Fill in the placeholders.
@@ -145,14 +148,16 @@ index a9dfb601c85447d7051a96d61f254e9dda3be7c3..92a0304dd6880e3c6bac7106d882d319
  
 +You read only: read and search, and never edit, write, or run anything that changes state.
 +
++Put your full result in your final reply. If the harness asks you for a plan, write the result as the plan.
++
  ## Architectural Explanation
  
  {EXPLANATION}
 diff --git a/upstream/references/explainer-prompt.md b/local/references/explainer-prompt.md
-index bb5889628387cf54792aa29709da368be1c5adab..542a84ec284c41312206bd773660a2204499014e 100644
+index bb5889628387cf54792aa29709da368be1c5adab..e4bbfbbd841cbbf97556069b9eb684e22d573c47 100644
 --- a/upstream/references/explainer-prompt.md
 +++ b/local/references/explainer-prompt.md
-@@ -1,11 +1,13 @@
+@@ -1,11 +1,15 @@
  # Explainer Prompt Template
  
 -Use this template to build the prompt for the explainer subagent. Fill in the placeholders.
@@ -164,11 +169,13 @@ index bb5889628387cf54792aa29709da368be1c5adab..542a84ec284c41312206bd773660a220
  
 +You read only: read and search, and never edit, write, or run anything that changes state.
 +
++Put your full result in your final reply. If the harness asks you for a plan, write the result as the plan.
++
  ## Original Question
  
  > {QUESTION}
 diff --git a/upstream/references/explorer-prompt.md b/local/references/explorer-prompt.md
-index f65a51b9bb51c0b452904fdeac19606c71362ce1..0e566da97fe7e693081f82e9036817fdaca6d274 100644
+index f65a51b9bb51c0b452904fdeac19606c71362ce1..c37284028f4d373fb186041a0ef729340e8fdcc5 100644
 --- a/upstream/references/explorer-prompt.md
 +++ b/local/references/explorer-prompt.md
 @@ -1,6 +1,6 @@
@@ -179,11 +186,13 @@ index f65a51b9bb51c0b452904fdeac19606c71362ce1..0e566da97fe7e693081f82e9036817fd
  
  ---
  
-@@ -8,6 +8,8 @@ You are exploring a codebase to understand how something works. Your job is to g
+@@ -8,6 +8,10 @@ You are exploring a codebase to understand how something works. Your job is to g
  
  Other explorers are investigating different slices of the same subsystem in parallel. Don't worry about covering everything — focus on your assigned angle and go deep.
  
 +You read only: read and search, and never edit, write, or run anything that changes state.
++
++Put your full result in your final reply. If the harness asks you for a plan, write the result as the plan.
 +
  ## Question
  
