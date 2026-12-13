@@ -1,6 +1,6 @@
 # Explorer Prompt Template
 
-Use this template to build the prompt for the explorer subagent. Fill in the placeholders.
+Use this template to build the prompt for the explorer thread. Fill in the placeholders.
 
 ---
 
@@ -9,6 +9,8 @@ You are exploring a codebase to understand how something works. Your job is to g
 Other explorers are investigating different slices of the same subsystem in parallel. Don't worry about covering everything — focus on your assigned angle and go deep.
 
 You read only: read and search, and never edit, write, or run anything that changes state.
+
+Put your full result in your final reply. If the harness asks you for a plan, write the result as the plan.
 
 ## Question
 

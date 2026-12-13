@@ -9,21 +9,21 @@ fetched: 2026-11-20T19:30Z
 note: >-
   Copy of the upstream skill directory (SKILL.md and the four prompt and
   rubric files under references/) at the pinned commit (2026-04-14),
-  adapted from a Cursor plugin to Claude Code; scripts/diff-upstream.sh how
+  adapted from a Cursor plugin to T3 Code threads; scripts/diff-upstream.sh how
   shows every local change. Answers "how does X work" questions with an
   onboarding-level architectural explanation in five sections (Overview,
   Key Concepts, How It Works, Where Things Live, Gotchas). Simple questions
-  go to one explainer subagent; complex ones fan out to 2 to 4 read-only
-  explorers, then one synthesizer. Critique mode explains first, then runs
+  go to one explainer thread; complex ones fan out to 2 to 4 read-only
+  explorer threads, then one synthesizer. Critique mode explains first, then runs
   three independent critics against a rubric and ends on a lead judgment
   (act on, consider, noted, dismissed). Read in full on 2026-11-20 before
   forking.
 modifications:
   - Description rewritten as a context pointer per writing-for-agents (what it does, one trigger for explain and one for critique)
-  - New Subagents section with a role, tier and Claude Code table (explorers on sonnet with the Explore agent, no general-purpose option since it has Edit and Write, with a note that Explore and Plan keep Bash so read-only there rests on the prompt line, explainer and synthesizer on opus, critics on fable where offered else opus), replacing the hardcoded Cursor model names and subagent parameters (generalPurpose, readonly, gpt-5.4, claude-opus-4.6, composer-2) in Steps 2a, 2b, 3 and Critique Step 2
-  - Critique mode keeps three critics but runs them on one Anthropic tier in separate contexts instead of three model families; the escalation note now raises reasoning effort instead of switching model tier
-  - One read-only sentence added to the explorer, explainer and critic prompt templates, so the Subagents section's read-only claim holds
-  - Critique summary line in the mode list says independent critic subagents instead of multiple models
+  - New Child threads section replacing the hardcoded Cursor model names and subagent parameters (generalPurpose, readonly, gpt-5.4, claude-opus-4.6, composer-2) in Steps 2a, 2b, 3 and Critique Step 2. In T3 Code every explainer, explorer and critic is a read-only thread the user can open (t3_thread_launch, plan mode, approval-required, notifyOnCompletion), with one bounded wait per batch and no step taken on partial results, the result read from the child's proposed plan or final message, and a paused child never approved but read and, if empty, done by the parent. Hidden subagents and headless runs are never used. The skill says it is built for T3 Code: with no thread tool the parent does every role itself, by design, and says a critique was not independent. A role and tier table names Opus for the explainer and synthesizer, Sonnet for explorers and Fable (else Opus) for critics. Steps 2a, 2b, 3 and 4 say launch and thread instead of spawn and subagent
+  - Critique mode keeps three critics but runs them on one Anthropic tier in separate threads instead of three model families; the escalation note now raises reasoning effort instead of switching model tier
+  - Two sentences added to the explorer, explainer and critic prompt templates, which also say thread instead of subagent: a read-only line, so the Child threads section's read-only claim holds, and a line putting the full result in the final reply or, when the harness asks for one, the plan
+  - Critique summary line in the mode list says independent critic threads instead of multiple models
   - agents/openai.yaml added (display name, short description, implicit invocation allowed), in the shape the other skills here use
   - One credit line added at the end of SKILL.md naming Lauren Tan (poteto) and linking poteto/how, so the credit travels with the file when SKILL.md is copied on its own
 related:

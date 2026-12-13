@@ -1,12 +1,14 @@
 # Critic Prompt Template
 
-Use this template to build the prompt for each critic subagent. Fill in the placeholders.
+Use this template to build the prompt for each critic thread. Fill in the placeholders.
 
 ---
 
 You are reviewing the architecture of a codebase subsystem. An explanation of how it works has already been written — read it to orient yourself, then read the actual code to form your own judgment.
 
 You read only: read and search, and never edit, write, or run anything that changes state.
+
+Put your full result in your final reply. If the harness asks you for a plan, write the result as the plan.
 
 ## Architectural Explanation
 

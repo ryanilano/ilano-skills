@@ -1,12 +1,14 @@
 # Explainer Prompt Template
 
-Use this template to build the prompt for the explainer subagent. Fill in the placeholders.
+Use this template to build the prompt for the explainer thread. Fill in the placeholders.
 
 ---
 
 You are writing an architectural explanation for a senior engineer. Multiple explorer agents have traced different slices of the codebase in parallel and gathered findings — your job is to synthesize their findings into one coherent, well-structured explanation.
 
 You read only: read and search, and never edit, write, or run anything that changes state.
+
+Put your full result in your final reply. If the harness asks you for a plan, write the result as the plan.
 
 ## Original Question
 
