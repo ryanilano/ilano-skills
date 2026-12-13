@@ -1,6 +1,6 @@
 Only in local: agents/openai.yaml
 diff --git a/upstream/SKILL.md b/local/SKILL.md
-index a8d8e26306a80bd4203cb6d57b23753a6d6df50d..e6e51bdd49dbbf2811701571c874bfacc24ea0ce 100644
+index a8d8e26306a80bd4203cb6d57b23753a6d6df50d..15620d760dae4b3d91043a21f38a560ca91b42bf 100644
 --- a/upstream/SKILL.md
 +++ b/local/SKILL.md
 @@ -1,6 +1,6 @@
@@ -11,7 +11,7 @@ index a8d8e26306a80bd4203cb6d57b23753a6d6df50d..e6e51bdd49dbbf2811701571c874bfac
  ---
  
  # How
-@@ -10,7 +10,31 @@ Explore the codebase to answer "how does X work?" questions. Produce clear archi
+@@ -10,7 +10,33 @@ Explore the codebase to answer "how does X work?" questions. Produce clear archi
  Two modes:
  
  1. **Explain** (default) — explore the codebase and produce a clear explanation
@@ -22,8 +22,10 @@ index a8d8e26306a80bd4203cb6d57b23753a6d6df50d..e6e51bdd49dbbf2811701571c874bfac
 +
 +In T3 Code every child (explainer, explorer, critic) is a read-only thread the user can open, read and type into. Never start a hidden subagent (Claude Code's `Agent` or `Task` tool, a Codex `spawn_agent`) or a headless CLI run. Invoking this skill is the user's ask for these threads.
 +
++This skill is built for T3 Code. Elsewhere (plain Claude Code, or Codex outside T3) there is no fan-out by design: the session does every role itself, so the complex path's reads land in its own context and a critique is not independent. Say so to the user when that happens.
++
 +- **Launch** each child with `t3_thread_launch`: `interactionMode: "plan"`, `runtimeMode: "approval-required"`, `notifyOnCompletion: true`, a title that starts `how:`, the model in `modelSelection` (`instanceId`, `model`, and effort in `options`), and the exact prompt you built as `message`, nothing else. Launch parallel children in one message.
-+- **Wait** with `t3_thread_wait` (45 s a call). Ten waits, about 7 minutes, is the bound for one child. A child still working after that: end your turn; the completion notice wakes you.
++- **Wait** with `t3_thread_wait` (45 s a call), on each unfinished child of the batch in turn. Ten waits in all, about 7 minutes, is the bound for one batch (the children launched together). Children still working after that: end your turn; each completion notice wakes you. Read the finished children's results and keep waiting on the rest. Go on to the next step only when every child in the batch has a result or was handled as paused or stuck (below), never on partial results.
 +- **Read** the result with `t3_thread_read`. In plan mode a child may deliver it as a proposed plan, a final message, or both: the latest of either is the result.
 +- **A paused or stuck child:** never approve its requests, plan approvals included. Read what it has (`t3_thread_read`, `messages`, then `activity`). If nothing usable is there, name the thread to the user and do that role yourself.
 +- **No thread tool:** T3 tools can load late, so look for `t3_thread_launch` once before deciding there is none. With none, do every role yourself, in order: explore along Step 2a's bullets, write the Output Format sections, and in critique mode make one pass of `references/critique-rubric.md` and say the critique was not independent. Never fall back to a hidden subagent. There are no links to report.
@@ -44,7 +46,7 @@ index a8d8e26306a80bd4203cb6d57b23753a6d6df50d..e6e51bdd49dbbf2811701571c874bfac
  
  ## Explain Mode
  
-@@ -28,9 +52,9 @@ Identify the scope. If it's ambiguous, make your best guess and state your inter
+@@ -28,9 +54,9 @@ Identify the scope. If it's ambiguous, make your best guess and state your inter
  **Assess complexity to decide the approach:**
  
  - **Simple** (a single module, a small utility, a narrow question like "how does function X work"): Skip explorer agents entirely. The explainer agent explores and explains in a single pass. Go directly to Step 2b.
@@ -56,7 +58,7 @@ index a8d8e26306a80bd4203cb6d57b23753a6d6df50d..e6e51bdd49dbbf2811701571c874bfac
  
  ### Step 2a — Explore (complex questions only)
  
-@@ -42,11 +66,7 @@ Decompose the question into 2-4 parallel exploration angles. Each angle should c
+@@ -42,11 +68,7 @@ Decompose the question into 2-4 parallel exploration angles. Each angle should c
  
  The right decomposition depends on the question — use your judgment. For narrow questions, 2 explorers is fine. For broad subsystems, use up to 4.
  
@@ -69,7 +71,7 @@ index a8d8e26306a80bd4203cb6d57b23753a6d6df50d..e6e51bdd49dbbf2811701571c874bfac
  
  Each explorer gets the same base prompt from `references/explorer-prompt.md`, plus a specific exploration angle telling it which slice to focus on. Each explorer should:
  - Start broad: Glob for relevant directories, Grep for key types/interfaces/class names
-@@ -61,29 +81,21 @@ Then proceed to Step 3.
+@@ -61,29 +83,21 @@ Then proceed to Step 3.
  
  ### Step 2b — Direct Explain (simple questions)
  
@@ -103,7 +105,7 @@ index a8d8e26306a80bd4203cb6d57b23753a6d6df50d..e6e51bdd49dbbf2811701571c874bfac
  
  ### Output Format
  
-@@ -107,20 +119,9 @@ Triggered when the user asks for architectural issues, problems, or improvements
+@@ -107,20 +121,9 @@ Triggered when the user asks for architectural issues, problems, or improvements
  
  Run the full explain flow above (Steps 1-4). You need to understand the architecture before you can critique it.
  
@@ -126,7 +128,7 @@ index a8d8e26306a80bd4203cb6d57b23753a6d6df50d..e6e51bdd49dbbf2811701571c874bfac
  
  Read `references/critic-prompt.md` for the prompt template. Each critic gets:
  1. The explanation from Step 1 (so they don't waste time re-exploring)
-@@ -138,3 +139,5 @@ Categorize findings:
+@@ -138,3 +141,5 @@ Categorize findings:
  - **Dismissed** — Wrong, missing context, or style preference
  
  Present the explanation first (from Step 1), then the critique verdict below it. The explanation should stand on its own — someone who just wants to understand the system shouldn't have to wade through critique.
